@@ -1267,3 +1267,19 @@ body:has(.inner) {
     gap: 6px;
   }
 }
+
+@media (min-width: 1021px) {
+  header .bar {
+    width: min(94%, 1640px);
+    gap: clamp(18px, 2.4vw, 48px);
+  }
+  .bar > .brand, .bar > .tools {
+    flex-shrink: 0;
+  }
+  .bar nav:not(.show), .bar:has(.admin-link) nav:not(.show) {
+    flex: 1;
+    justify-content: space-evenly;
+    gap: 12px;
+  }
+  .bar nav a { white-space: nowrap; }
+}

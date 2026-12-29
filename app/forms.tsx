@@ -37,7 +37,6 @@ export function Form({
   children,
   label = "Spremi",
   to,
-  recipients,
   className = "",
 }: any) {
   const [msg, set] = useState(""),
@@ -59,26 +58,13 @@ export function Form({
         };
         if (d.published) d.published = new Date(d.published).toISOString();
         if (
-          ["remove", "delete", "campaign"].includes(op) &&
+          ["remove", "delete"].includes(op) &&
           !confirm("Potvrđuješ ovu radnju?")
         )
           return;
         wait(true);
         set("");
         try {
-          if (recipients) {
-            let sent = 0;
-            const list = recipients.filter(
-              (u: any) => u[d.field] && !u.blocked,
-            );
-            for (const u of list) {
-              set("Poslano: " + sent + " / " + list.length);
-              if ((await send({ ...d, ids: [u.id] })) === "Poslano.") sent++;
-              await new Promise((resolve) => setTimeout(resolve, 2200));
-            }
-            set("Ukupno poslano: " + sent);
-            return;
-          }
           const message = await send(d);
           if (to) location.assign(to);
           else if (
@@ -661,24 +647,7 @@ export function Admin({ posts, users, actions, videos, query, me }: any) {
           </>
         ) : tab === "mail" ? (
           <div className="panel">
-            <Form
-              op="campaign"
-              recipients={users}
-              label="Pošalji pretplatnicima"
-            >
-              <label>
-                Vrsta poruke
-                <select name="field">
-                  {["promo", "videos", "news", "upcoming"].map((k) => (
-                    <option key={k} value={k}>
-                      {prefs[k]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Field name="title" label="Predmet" />
-              <Field name="body" type="area" label="Poruka" />
-            </Form>
+            <Campaign users={users} />
           </div>
         ) : editing ? (
           <div className="panel">
@@ -778,5 +747,130 @@ export function Admin({ posts, users, actions, videos, query, me }: any) {
         )}
       </section>
     </div>
+  );
+}
+
+type Subscriber = {
+  id: string;
+  blocked: boolean;
+  videos: boolean;
+  news: boolean;
+  upcoming: boolean;
+  promo: boolean;
+};
+const topics = ["promo", "videos", "news", "upcoming"] as const;
+function Campaign({ users }: { users: Subscriber[] }) {
+  const [field, choose] = useState<(typeof topics)[number]>("promo");
+  const [busy, wait] = useState(false);
+  const [status, report] = useState("");
+  const subscribers = (key: (typeof topics)[number]) =>
+    users.filter((u) => u[key] && !u.blocked);
+  const list = subscribers(field);
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (busy || !list.length) return;
+        const data = Object.fromEntries(new FormData(e.currentTarget));
+        if (
+          !confirm(
+            "Poslati poruku za „" +
+              prefs[field] +
+              "”? Broj pretplatnika prije provjere adresa: " +
+              list.length,
+          )
+        )
+          return;
+        wait(true);
+        let sent = 0,
+          skipped = 0;
+        const summary = () =>
+          "Resend prihvatio: " + sent + " · Preskočeno: " + skipped;
+        try {
+          for (const [index, u] of list.entries()) {
+            if (index)
+              await new Promise((resolve) => setTimeout(resolve, 2200));
+            report(
+              "Obrada " + (index + 1) + " / " + list.length + " · " + summary(),
+            );
+            const result = await send({
+              ...data,
+              op: "campaign",
+              field,
+              ids: [u.id],
+            });
+            if (result === "Poslano.") sent++;
+            else skipped++;
+          }
+          report(
+            summary() +
+              (skipped
+                ? " · Preskočeni računi nemaju potvrđenu adresu ili više ne ispunjavaju uvjete za slanje."
+                : ""),
+          );
+        } catch (err) {
+          report(
+            summary() +
+              " · Slanje prekinuto. " +
+              (err instanceof Error
+                ? err.message
+                : "Provjeri Resend prije ponovnog slanja."),
+          );
+        } finally {
+          wait(false);
+        }
+      }}
+    >
+      <label>
+        Vrsta poruke
+        <select
+          name="field"
+          disabled={busy}
+          value={field}
+          onChange={(e) => {
+            choose(e.target.value as typeof field);
+            report("");
+          }}
+        >
+          {topics.map((k) => (
+            <option key={k} value={k}>
+              {prefs[k]} ({subscribers(k).length})
+            </option>
+          ))}
+        </select>
+      </label>
+      <div aria-live="polite">
+        {list.length ? (
+          <p>
+            Pretplatnici: {list.length}. Prije slanja provjeravamo privolu i
+            potvrdu e-mail adrese.
+          </p>
+        ) : (
+          <p>
+            Za „{prefs[field]}” nema aktivnih pretplatnika. Korisnici ovu vrstu
+            obavijesti mogu uključiti u{" "}
+            <a href="/profil" target="_blank" rel="noopener">
+              profilu
+            </a>
+            .
+          </p>
+        )}
+      </div>
+      <Field name="title" label="Predmet" maxLength={120} disabled={busy} />
+      <Field
+        name="body"
+        type="area"
+        label="Poruka"
+        maxLength={8000}
+        disabled={busy}
+      />
+      <button
+        className="btn disabled:opacity-50 disabled:cursor-not-allowed"
+        disabled={busy || !list.length}
+      >
+        {busy ? "Slanje…" : "Pošalji pretplatnicima"}
+      </button>
+      {status && <small role="status">{status}</small>}
+    </form>
   );
 }
