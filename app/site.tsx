@@ -41,8 +41,7 @@ export default function Site(props: any) {
   const [open, toggle] = useState(false),
     [search, setSearch] = useState(query.q || ""),
     [cat, setCat] = useState(query.k || ""),
-    [consent, allow] = useState(false),
-    [play, start] = useState(false);
+    [consent, allow] = useState(false);
   useEffect(() => {
     const yes = localStorage.getItem("external") === "yes";
     allow(yes);
@@ -50,7 +49,8 @@ export default function Site(props: any) {
     const script = document.createElement("script");
     script.id = "niksxp-adsense";
     script.async = true;
-    script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7801390256645241";
+    script.src =
+      "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7801390256645241";
     script.crossOrigin = "anonymous";
     document.head.append(script);
   }, []);
@@ -246,24 +246,15 @@ export default function Site(props: any) {
     );
   }
   const playlist = (
-    <>
-      {play || consent ? (
-        <iframe
-          title="Videozapisi kanala"
-          allowFullScreen
-          className="w-full aspect-video"
-          src={
-            "https://www.youtube-nocookie.com/embed/videoseries?list=UU" +
-            channel.slice(2)
-          }
-        />
-      ) : (
-        <button className="btn secondary" onClick={() => start(true)}>
-          <YT />
-          Učitaj YouTube playlistu
-        </button>
-      )}
-    </>
+    <iframe
+      title="Videozapisi kanala"
+      allowFullScreen
+      className="w-full aspect-video"
+      src={
+        "https://www.youtube-nocookie.com/embed/videoseries?list=UU" +
+        channel.slice(2)
+      }
+    />
   );
   const poll = (p: any) => (
     <article key={p.id}>
@@ -328,22 +319,13 @@ export default function Site(props: any) {
         return selected ? (
           <>
             <h3>{selected.title}</h3>
-            {play || consent ? (
-              <iframe
-                className="w-full aspect-video"
-                allowFullScreen
-                allow="autoplay; encrypted-media"
-                src={
-                  "https://www.youtube-nocookie.com/embed/" +
-                  selected.yt +
-                  "?autoplay=1"
-                }
-              />
-            ) : (
-              <button className="btn" onClick={() => start(true)}>
-                Učitaj YouTube player
-              </button>
-            )}
+            <iframe
+              title={selected.title}
+              className="w-full aspect-video"
+              allowFullScreen
+              allow="encrypted-media"
+              src={"https://www.youtube-nocookie.com/embed/" + selected.yt}
+            />
             <p>{selected.body}</p>
             {react("favorite", selected.yt)}
             <h2>Komentari</h2>
@@ -484,9 +466,9 @@ export default function Site(props: any) {
         return (
           <>
             <p>
-              Nužni kolačići održavaju prijavu. Neobavezni sadržaj omogućuje
-              automatsko učitavanje YouTube playera i Google oglasa koji mogu
-              koristiti kolačiće. Odabir čuvamo na ovom uređaju.
+              Nužni kolačići održavaju prijavu. YouTube player učitava se
+              automatski u načinu poboljšane privatnosti. Neobavezni kolačići
+              omogućuju Google oglase. Odabir čuvamo na ovom uređaju.
             </p>
             <button
               className="btn"
