@@ -37,7 +37,7 @@ function YT() {
   );
 }
 export default function Site(props: any) {
-  const { page, query, me, posts, actions, videos, ads } = props;
+  const { page, query, me, posts, actions, videos } = props;
   const [open, toggle] = useState(false),
     [search, setSearch] = useState(query.q || ""),
     [cat, setCat] = useState(query.k || ""),
@@ -46,16 +46,14 @@ export default function Site(props: any) {
   useEffect(() => {
     const yes = localStorage.getItem("external") === "yes";
     allow(yes);
-    if (yes && /^ca-pub-\d+$/.test(ads)) {
-      const s = document.createElement("script");
-      s.async = true;
-      s.crossOrigin = "anonymous";
-      s.src =
-        "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" +
-        ads;
-      document.head.append(s);
-    }
-  }, [ads]);
+    if (!yes || document.getElementById("niksxp-adsense")) return;
+    const script = document.createElement("script");
+    script.id = "niksxp-adsense";
+    script.async = true;
+    script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7801390256645241";
+    script.crossOrigin = "anonymous";
+    document.head.append(script);
+  }, []);
   const list = (k: string) =>
     posts
       .filter((p: any) => p.kind === k)

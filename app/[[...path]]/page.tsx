@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { db, feed, current, all, env } from "../server";
+import { db, feed, current, all } from "../server";
 import { pages, nav } from "../shared";
 import Site from "../site";
 export const dynamic = "force-dynamic";
@@ -71,7 +71,6 @@ export default async function Page({ params, searchParams }: Props) {
         posts: visible,
         videos,
         users: admin ? users : [],
-        ads: env.ADSENSE_CLIENT || "",
         actions: actions
           .filter((a) => a.kind !== "favorite" || a.actor === me?.id)
           .map(({ actor, ...a }) => ({ ...a, mine: actor === me?.id })),
