@@ -52,7 +52,7 @@ Aplikacija čita do 50 najnovijih objava uploads playliste kanala UCenEqX2t037dp
 1. Prenesi repozitorij na GitHub i u Vercelu odaberi Add New → Project → Import. Postavi direktorij s package.json kao korijen, Next.js preset, Node 24, `npm ci` i `npm run build`.
 2. Unesi sve vrijednosti iz .env.example u Environment Variables za odgovarajuće okruženje. Za Preview koristi zaseban stabilan URL i razvojne servise. Nakon promjene varijabli napravi novi deploy.
 3. Pod Settings → Domains dodaj niksxp.xyz te www.niksxp.xyz s preusmjeravanjem na glavnu domenu. Kod registrara postavi A ili ALIAS za korijen i CNAME za www prema aktualnim vrijednostima iz Vercela. Provjeri TLS, robots.txt i sitemap.xml.
-4. Prije javne objave dopuni pravne tekstove stvarnim podacima voditelja obrade, rokovima čuvanja, pravilima za maloljetnike i kontaktom. Za potvrdu u AdSenseu odaberi metaoznaku. Oznaka google-adsense-account već je u zaglavlju. Skripta se učitava nakon privole u /kolacici. Prije aktiviranja oglasa uvedi certificirani CMP gdje je propisan i dodaj Googleov ads.txt u public.
+4. Prije javne objave dopuni pravne tekstove stvarnim podacima voditelja obrade, rokovima čuvanja, pravilima za maloljetnike i kontaktom. Za potvrdu u AdSenseu odaberi metaoznaku. Oznaka google-adsense-account već je u zaglavlju. Skripta se učitava nakon privole u /kolacici. Prije aktiviranja oglasa uvedi certificirani CMP gdje je propisan. Datoteka public/ads.txt već je uključena.
 5. Na domeni ponovi registraciju, oporavak, reprodukciju, kontakt, kampanju na probnoj listi i odjavu. Prije većeg prometa uvedi ciljanu paginaciju i agregacije jer trenutačni prikaz za malu zajednicu učitava zapise u serijama na poslužitelju.
 
 ## Provjere
