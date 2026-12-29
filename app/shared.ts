@@ -1,5 +1,5 @@
 export const channel = "UCenEqX2t037dpgCOurk_cTA",
-  youtube = "https://www.youtube.com/@the.gamehr";
+  youtube = "https://www.youtube.com/@niksxpyt";
 export const nav: Record<string, string> = {
   "": "Naslovnica",
   videozapisi: "Videozapisi",
@@ -52,7 +52,7 @@ export const copy: Record<string, string> = {
   privatnost:
     "NiksXP koristi Supabase za prijavu, profil i objave, Vercel za hosting te Resend za e-poštu. Ime i e-mail služe upravljanju računom. Uz objave su javni korisničko ime i slika. Udaljene slike prosljeđuju IP adresu svojem pružatelju.",
   "o-meni":
-    "Bok, ja sam NiksXP! Na kanalu @the.gamehr dijelim svoje gaming avanture na hrvatskom. Imaš igru koju želiš vidjeti na kanalu? Predloži je u zajednici.",
+    "Bok, ja sam NiksXP! Na kanalu @niksxpyt dijelim svoje gaming avanture na hrvatskom. Imaš igru koju želiš vidjeti na kanalu? Predloži je u zajednici.",
   privola:
     "Obavijesti šaljemo uz privolu koju možeš povući u profilu ili putem poruke. Brisanjem računa uklanjaš profil i svoje objave. Za pristup, ispravak ili brisanje podataka koristi",
 };

@@ -64,7 +64,7 @@ function link(p: any) {
       return "/zajednica#p" + p.id;
   }
 }
-export function Discover({ posts, videos, query }: any) {
+export function Discover({ posts, videos, query, about }: any) {
   const [q, setQ] = useState(String(query.q || "")),
     [filter, setFilter] = useState("");
   const terms = normalize(q.trim()).split(/\s+/);
@@ -99,7 +99,9 @@ export function Discover({ posts, videos, query }: any) {
         href: "/" + k,
         body:
           k === "o-meni"
-            ? posts.find((p: any) => p.kind === "settings")?.body || copy[k]
+            ? about ||
+              posts.find((p: any) => p.kind === "settings")?.body ||
+              copy[k]
             : k === "privatnost"
               ? copy[k] +
                 " " +

@@ -4,6 +4,7 @@ import {
   Play,
   Gamepad2,
   UserRound,
+  Shield,
   Menu,
   X,
   Search,
@@ -442,7 +443,11 @@ export default function Site(props: any) {
       case "o-meni":
         return (
           <>
-            <p>{config?.body || copy["o-meni"]}</p>
+            <a className="channel-name" href={youtube}>
+              <YT />
+              @niksxpyt
+            </a>
+            <p>{props.about || config?.body || copy["o-meni"]}</p>
             {socialLinks}
             {subscribe}
           </>
@@ -514,6 +519,17 @@ export default function Site(props: any) {
             <a aria-label="Pretraži cijelu stranicu" href="/pretraga">
               <Search size={21} />
             </a>
+            {me?.admin && (
+              <a
+                className="account admin-link"
+                href="/admin"
+                aria-label="Administracija"
+                title="Administracija"
+              >
+                <Shield size={17} />
+                <span>Administracija</span>
+              </a>
+            )}
             <a className="account" href={me ? "/profil" : "/prijava"}>
               <UserRound size={17} />
               {me ? "Profil" : "Prijava"}

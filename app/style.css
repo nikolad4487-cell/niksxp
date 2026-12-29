@@ -1204,3 +1204,66 @@ body:has(.inner) {
     padding: 7px;
   }
 }
+.channel-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  font-weight: 700;
+}
+.page-o-meni .surface p {
+  overflow-wrap: anywhere;
+}
+.admin-link {
+  border-color: #00e5ff55;
+  background: #00e5ff0d;
+  color: var(--blue);
+}
+@media (max-width: 1500px) {
+  .bar:has(.admin-link) .tools {
+    gap: 10px;
+  }
+  .bar:has(.admin-link) nav {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .bar:has(.admin-link) .account {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 1310px) {
+  .admin-link span {
+    display: none;
+  }
+}
+@media (min-width: 1021px) and (max-width: 1160px) {
+  .bar:has(.admin-link) nav {
+    display: none;
+  }
+  .bar:has(.admin-link) .tools button {
+    display: block;
+  }
+  .bar:has(.admin-link) nav.show {
+    display: grid;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: auto;
+    background: #101322;
+    padding: 26px 5%;
+  }
+}
+@media (min-width: 580px) and (max-width: 1160px) {
+  .admin-link span {
+    display: inline;
+  }
+}
+@media (max-width: 370px) {
+  .bar:has(.admin-link) .brand img {
+    display: none;
+  }
+  .bar:has(.admin-link) .tools {
+    gap: 6px;
+  }
+}

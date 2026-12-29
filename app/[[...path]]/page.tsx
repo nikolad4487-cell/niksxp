@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { db, feed, current, all } from "../server";
+import { db, feed, current, all, channelDescription } from "../server";
 import { pages, nav } from "../shared";
 import Site from "../site";
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: Props) {
     admin = page === "admin";
   if (admin && !me?.admin) redirect(me ? "/" : "/prijava");
   if (["profil", "obnova"].includes(page) && !me) redirect("/prijava");
-  const [posts, users, actions, remote] = await Promise.all([
+  const [posts, users, actions, remote, about] = await Promise.all([
     db
       ? all("posts")
       : Promise.resolve(
@@ -45,6 +45,7 @@ export default async function Page({ params, searchParams }: Props) {
     ["", "videozapisi", "profil", "admin", "pretraga"].includes(page)
       ? feed()
       : [],
+    ["o-meni", "pretraga"].includes(page) ? channelDescription() : "",
   ]);
   const live = posts.filter(
     (p: any) =>
@@ -73,6 +74,7 @@ export default async function Page({ params, searchParams }: Props) {
     <Site
       {...{
         page,
+        about,
         query,
         me,
         posts: visible,

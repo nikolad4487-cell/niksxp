@@ -87,6 +87,14 @@ try {
       headers,
       body: JSON.stringify({ op, ...data }),
     });
+  async function checkHeader(admin) {
+    const res = await fetch(origin + "/o-meni", { headers });
+    const html = await res.text();
+    assert.equal(res.status, 200);
+    assert.equal(html.split("</header>")[0].includes('href="/admin"'), admin);
+    assert.match(html, /youtube.com\/@niksxpyt/);
+  }
+  await checkHeader(false);
   const news = { title: "Vijesti", kind: "news" };
   assert.equal((await post("save", news)).status, 401);
   const login = await post("login", {
@@ -121,6 +129,7 @@ try {
   );
   assert.equal((await post("profile", { ...profile, avatar: "" })).status, 200);
   assert.equal(user.avatar, "");
+  await checkHeader(false);
   assert.match(headers.cookie, /sb-/);
   assert.equal((await post("save", news)).status, 403);
   assert.equal(
@@ -130,6 +139,7 @@ try {
   );
   assert.equal(posts[0].author, user.id);
   user.admin = true;
+  await checkHeader(true);
   assert.equal((await post("save", news)).status, 200);
   assert.equal(posts[1].title, news.title);
   assert.equal(
@@ -167,6 +177,7 @@ try {
   assert.match(html, /Čarobni svijet/);
   assert.doesNotMatch(html, /HiddenFuture|HiddenReport/);
   user.blocked = true;
+  await checkHeader(false);
   assert.equal((await post("save", news)).status, 401);
   console.log(
     "OK: session cookie, forum author, server role check, publishing, ID validation, blocked account",

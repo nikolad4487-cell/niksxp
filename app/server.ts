@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { XMLParser } from "fast-xml-parser";
-import { channel } from "./shared";
+import { channel, youtube } from "./shared";
 export const env = process.env,
   site = env.SITE_URL || "http://localhost:3000";
 export const db =
@@ -74,6 +74,24 @@ async function request(url: string) {
   });
   if (!r.ok) throw Error();
   return r;
+}
+export async function channelDescription() {
+  if (!env.YOUTUBE_API_KEY) return "";
+  try {
+    const params = new URLSearchParams({
+      part: "snippet",
+      forHandle: youtube.split("/").pop()!,
+      key: env.YOUTUBE_API_KEY,
+    });
+    const response = await request(
+      "https://www.googleapis.com/youtube/v3/channels?" + params,
+    );
+    const description = (await response.json()).items?.[0]?.snippet
+      ?.description;
+    return typeof description === "string" ? description.trim() : "";
+  } catch {
+    return "";
+  }
 }
 export async function feed() {
   try {

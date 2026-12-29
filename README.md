@@ -40,7 +40,7 @@ Provjeri da je vraćen upravo jedan očekivani račun. Za oduzimanje uloge ponov
 
 U Google Cloud Console izradi projekt. U APIs & Services → Library omogući YouTube Data API v3. U Credentials napravi API key, ograniči ga na YouTube Data API v3 i postavi YOUTUBE_API_KEY na poslužitelju. Nemoj ga ograničiti na HTTP referrer preglednika jer se dohvat izvršava na poslužitelju.
 
-Aplikacija čita do 50 najnovijih objava uploads playliste kanala UCenEqX2t037dpgCOurk_cTA. Next osvježava podatke na zahtjev nakon 600 sekundi. Rezervni izvor je javni XML feed s manjim brojem objava. Ako su oba nedostupna, /videozapisi nudi učitavanje playliste i poveznicu na @the.gamehr. YouTube može ograničiti ugradnju pojedinih snimki.
+Aplikacija čita do 50 najnovijih objava uploads playliste kanala UCenEqX2t037dpgCOurk_cTA. Next osvježava podatke na zahtjev nakon 600 sekundi. Rezervni izvor je javni XML feed s manjim brojem objava. Ako su oba nedostupna, /videozapisi nudi učitavanje playliste i poveznicu na @niksxpyt. YouTube može ograničiti ugradnju pojedinih snimki.
 
 - U /admin → Videozapisi otvori učitani naslov, upiši točan naziv kategorije, po potrebi označi Istakni i spremi. Time stvaraš trajni lokalni zapis s prednošću nad feedom. Za starije snimke koristi Dodaj i 11 znakova YouTube ID-a iza v=. Automatski dohvaćeni videozapisi nemaju ručno dodijeljenu kategoriju dok ih ne spremiš. Brisanje lokalnog zapisa vraća verziju s kanala ako je još dostupna.
 - Novosti i videozapisi s budućim datumom pojavljuju se pri prvom učitavanju nakon tog vremena. Raspored je vidljiv unaprijed. Obrazac koristi lokalno vrijeme urednika, javni prikaz vrijeme Zagreba.
@@ -71,3 +71,5 @@ Prvi test pokreće stvarnu migraciju u izoliranom PostgreSQL-u (PGlite) sa simul
 U /admin odaberi Nova objava, napiši tekst i izaberi jednu od pet naslovnica ili unesi HTTPS adresu vlastite slike. Prazan datum objavljuje tekst odmah. Budući datum zakazuje prikaz. Najnovije tri objave pojavljuju se na naslovnici, a sve dostupne objave na /objave. Objave se spremaju kao news s oznakom extra.article u postojećoj bazi. Stare novosti ostaju u rubrici Novosti.
 
 Gornja lupa vodi na /pretraga. Pretraži tekst, naslov, korisničko ime autora ili kategoriju i suzi rezultate odabirom vrste sadržaja. Kvačice nisu obavezne. Administracija ima vlastitu tražilicu unutar odabranog odjeljka.
+
+Stranica O meni i tražilica čitaju opis kanala @niksxpyt putem YouTube Data API-ja uz YOUTUBE_API_KEY. Ako opis nije dostupan, prikazuje se opis iz administracije ili zadani tekst.
