@@ -28,6 +28,10 @@ export function Form({
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy) return;
+        if (e.currentTarget.querySelector("input[type=file]:disabled")) {
+          set("Pričekaj da se slika obradi.");
+          return;
+        }
         const d: any = {
           ...Object.fromEntries(new FormData(e.currentTarget)),
           ...data,
@@ -99,6 +103,92 @@ export function Field({
     </label>
   );
 }
+function Avatar({ initial }: { initial: string }) {
+  const [image, setImage] = useState<string | undefined>();
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const src = image ?? initial;
+  return (
+    <fieldset className="grid gap-3">
+      <legend>Profilna slika</legend>
+      {src && (
+        <img
+          src={src}
+          alt="Pregled profilne slike"
+          referrerPolicy="no-referrer"
+          className="size-24 rounded-full object-cover"
+        />
+      )}
+      <label className="cursor-pointer">
+        Odaberi sliku s uređaja (JPG, PNG ili WebP, do 10 MB)
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={loading}
+          className="max-w-full file:cursor-pointer file:text-cyan-300 file:mr-3"
+          onChange={async (e) => {
+            const input = e.currentTarget,
+              file = input.files?.[0];
+            if (!file) return;
+            input.value = "";
+            setError("");
+            setLoading(true);
+            try {
+              if (
+                file.size > 10 * 1024 * 1024 ||
+                !["image/jpeg", "image/webp", "image/png"].includes(file.type)
+              )
+                throw Error();
+              const bitmap = await createImageBitmap(file);
+              const canvas = document.createElement("canvas");
+              canvas.width = canvas.height = 256;
+              const size = Math.min(bitmap.width, bitmap.height);
+              canvas
+                .getContext("2d")!
+                .drawImage(
+                  bitmap,
+                  (bitmap.width - size) / 2,
+                  (bitmap.height - size) / 2,
+                  size,
+                  size,
+                  0,
+                  0,
+                  256,
+                  256,
+                );
+              bitmap.close();
+              setImage(canvas.toDataURL("image/jpeg", 0.9));
+            } catch {
+              setError(
+                "Slika se ne može učitati. Odaberi JPG, PNG ili WebP do 10 MB.",
+              );
+            } finally {
+              setLoading(false);
+            }
+          }}
+        />
+      </label>
+      {loading && <small>Obrada slike…</small>}
+      {error && <small role="alert">{error}</small>}
+      {image !== undefined && (
+        <input type="hidden" name="avatar" value={image} />
+      )}
+      {src && (
+        <button
+          type="button"
+          disabled={loading}
+          className="w-fit"
+          onClick={() => {
+            setImage("");
+            setError("");
+          }}
+        >
+          Ukloni sliku
+        </button>
+      )}
+    </fieldset>
+  );
+}
 export function Account({ page, me, query }: any) {
   const register = page === "registracija",
     edit = page === "profil",
@@ -153,13 +243,7 @@ export function Account({ page, me, query }: any) {
         {edit ? (
           <>
             <p>{me.email}</p>
-            <Field
-              name="avatar"
-              type="url"
-              optional
-              value={me.avatar}
-              label="Profilna slika (HTTPS URL)"
-            />
+            <Avatar initial={me.avatar} />
           </>
         ) : (
           <Field name="email" label="E-mail" type="email" />

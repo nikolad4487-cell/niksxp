@@ -44,7 +44,7 @@ Aplikacija čita do 50 najnovijih objava uploads playliste kanala UCenEqX2t037dp
 
 - U /admin → Videozapisi otvori učitani naslov, upiši točan naziv kategorije, po potrebi označi Istakni i spremi. Time stvaraš trajni lokalni zapis s prednošću nad feedom. Za starije snimke koristi Dodaj i 11 znakova YouTube ID-a iza v=. Automatski dohvaćeni videozapisi nemaju ručno dodijeljenu kategoriju dok ih ne spremiš. Brisanje lokalnog zapisa vraća verziju s kanala ako je još dostupna.
 - Novosti i videozapisi s budućim datumom pojavljuju se pri prvom učitavanju nakon tog vremena. Raspored je vidljiv unaprijed. Obrazac koristi lokalno vrijeme urednika, javni prikaz vrijeme Zagreba.
-- U Postavkama spremi HTTPS adrese logotipa, Instagrama, Facebooka i TikToka te svoj opis. Dok ih ne uneseš prikazuje se samo poznati YouTube profil. Profilne slike koriste HTTPS URL.
+- U Postavkama spremi HTTPS adrese logotipa, Instagrama, Facebooka i TikToka te svoj opis. Dok ih ne uneseš prikazuje se samo poznati YouTube profil. Profilnu sliku odaberi s uređaja u profilu i klikni Spremi profil. Podržani su JPG, PNG i WebP do 10 MB. Slika se obrezuje po sredini i sprema kao WebP u postojeće polje avatar.
 - U Zajednici isprobaj temu, odgovor, prijavu, prijedlog i glasanje s dva testna računa. Provjeri Moderiranje i prijave. Brisanjem teme brišu se povezani odgovori. Statistika prikazuje brojeve zapisa u aplikaciji.
 
 ## 4. Vercel i domena

@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import http from "node:http";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -35,6 +36,7 @@ const mock = http.createServer(async (req, res) => {
     case "/rest/v1/rpc/consume":
       return send(1);
     case "/rest/v1/profiles":
+      if (req.method === "PATCH") Object.assign(user, body);
       return send(url.searchParams.has("id") ? user : [user]);
     case "/rest/v1/posts":
       if (req.method === "POST") posts.push(body);
@@ -91,6 +93,29 @@ try {
     .getSetCookie()
     .map((c) => c.split(";")[0])
     .join("; ");
+  const profile = {
+    first_name: "Test",
+    last_name: "Tester",
+    username: user.username,
+  };
+  const jpeg = await sharp("public/0.webp").resize(256, 256).jpeg().toBuffer();
+  const avatar = "data:image/jpeg;base64," + jpeg.toString("base64");
+  assert.equal((await post("profile", { ...profile, avatar })).status, 200);
+  assert.match(user.avatar, /^data:image\/webp;base64,/);
+  const saved = user.avatar;
+  assert.equal((await post("profile", profile)).status, 200);
+  assert.equal(user.avatar, saved);
+  assert.equal(
+    (
+      await post("profile", {
+        ...profile,
+        avatar: "data:image/jpeg;base64,YQ==",
+      })
+    ).status,
+    400,
+  );
+  assert.equal((await post("profile", { ...profile, avatar: "" })).status, 200);
+  assert.equal(user.avatar, "");
   assert.match(headers.cookie, /sb-/);
   assert.equal((await post("save", news)).status, 403);
   assert.equal(

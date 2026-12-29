@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import { auth, current, db, check, env, site } from "../server";
@@ -12,6 +13,26 @@ const profile = z.object({
   last_name: str(60),
   username: z.string().regex(/^[a-z0-9_]{3,24}$/),
 });
+async function avatar(value: unknown) {
+  if (value === "") return "";
+  const encoded = z
+    .string()
+    .max(180000)
+    .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/)
+    .parse(value);
+  try {
+    const image = sharp(Buffer.from(encoded.split(",")[1], "base64"), {
+      limitInputPixels: 256 * 256,
+    });
+    const meta = await image.metadata();
+    if (meta.format !== "jpeg" || meta.width !== 256 || meta.height !== 256)
+      throw Error();
+    const bytes = await image.resize(160, 160).webp({ quality: 82 }).toBuffer();
+    return "data:image/webp;base64," + bytes.toString("base64");
+  } catch {
+    fail("Neispravna profilna slika.");
+  }
+}
 function url(v: string) {
   return v ? z.url({ protocol: /^https$/ }).parse(v) : "";
 }
@@ -54,7 +75,7 @@ export async function POST(req: Request) {
   if (!db) return result("Potrebno je povezati Supabase.", 503);
   try {
     const raw = await req.text();
-    if (raw.length > 30000) return result("Predugačak zahtjev.", 413);
+    if (raw.length > 200000) return result("Predugačak zahtjev.", 413);
     const d = JSON.parse(raw),
       op = str().parse(d.op);
     const limit = async (key: string, max: number) => {
@@ -145,7 +166,9 @@ export async function POST(req: Request) {
           .from("profiles")
           .update({
             ...profile.parse(d),
-            avatar: url(d.avatar),
+            ...(d.avatar === undefined
+              ? {}
+              : { avatar: await avatar(d.avatar) }),
             ...Object.fromEntries(
               Object.keys(prefs).map((k) => [k, d[k] === "on"]),
             ),
@@ -178,19 +201,15 @@ export async function POST(req: Request) {
             ? await parent(["topic"])
             : null;
       check(
-        await db
-          .from("posts")
-          .insert({
-            author: me.id,
-            kind: op,
-            parent: p?.id,
-            yt: op === "comment" ? yt.parse(d.yt) : null,
-            category: op === "topic" ? str(60).parse(d.category) : "",
-            title: ["topic", "suggest"].includes(op)
-              ? str().parse(d.title)
-              : "",
-            body: str(2000).parse(d.body),
-          }),
+        await db.from("posts").insert({
+          author: me.id,
+          kind: op,
+          parent: p?.id,
+          yt: op === "comment" ? yt.parse(d.yt) : null,
+          category: op === "topic" ? str(60).parse(d.category) : "",
+          title: ["topic", "suggest"].includes(op) ? str().parse(d.title) : "",
+          body: str(2000).parse(d.body),
+        }),
       );
       return result();
     }
