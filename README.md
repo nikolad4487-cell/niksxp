@@ -65,3 +65,9 @@ npm start
 ```
 
 Prvi test pokreće stvarnu migraciju u izoliranom PostgreSQL-u (PGlite) sa simuliranom auth shemom. Smoke test pokreće produkcijski Next na portu 3702 i lokalnu zamjenu za Supabase API na 3701. Provjerava sesiju, forum, zabranu upisa običnim i blokiranim korisnicima te objavu administratora. Testovi ne šalju stvarnu poštu niti mijenjaju udaljenu bazu.
+
+## Objave i tražilica
+
+U /admin odaberi Nova objava, napiši tekst i izaberi jednu od pet naslovnica ili unesi HTTPS adresu vlastite slike. Prazan datum objavljuje tekst odmah. Budući datum zakazuje prikaz. Najnovije tri objave pojavljuju se na naslovnici, a sve dostupne objave na /objave. Objave se spremaju kao news s oznakom extra.article u postojećoj bazi. Stare novosti ostaju u rubrici Novosti.
+
+Gornja lupa vodi na /pretraga. Pretraži tekst, naslov, korisničko ime autora ili kategoriju i suzi rezultate odabirom vrste sadržaja. Kvačice nisu obavezne. Administracija ima vlastitu tražilicu unutar odabranog odjeljka.

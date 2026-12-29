@@ -14,12 +14,15 @@ import {
   CalendarDays,
   Users,
   Newspaper,
+  MessageSquare,
+  ChartNoAxesColumn,
   Crosshair,
   Blocks,
   Car,
   Swords,
 } from "lucide-react";
-import { nav, pages, channel, youtube } from "./shared";
+import { nav, pages, channel, youtube, copy } from "./shared";
+import { Discover, Stories, Schedule, Empty } from "./discover";
 import { Form, Field, Account, Admin } from "./forms";
 const watch = (id: string) => "/videozapisi?v=" + id;
 const date = (v: string) =>
@@ -207,7 +210,7 @@ export default function Site(props: any) {
     );
   function entry(p: any) {
     return (
-      <article key={p.id}>
+      <article key={p.id} id={"p" + p.id}>
         <div className="row">
           {p.avatar && (
             <img
@@ -231,7 +234,7 @@ export default function Site(props: any) {
           </details>
         )}
         {p.kind === "topic" && (
-          <details>
+          <details open={!!query.reply}>
             <summary>
               Odgovori (
               {list("reply").filter((r: any) => r.parent === p.id).length})
@@ -257,7 +260,7 @@ export default function Site(props: any) {
     />
   );
   const poll = (p: any) => (
-    <article key={p.id}>
+    <article key={p.id} id={"p" + p.id}>
       <h3>{p.title}</h3>
       {p.extra.options.map((o: string, i: number) => (
         <div className="row" key={i}>
@@ -272,28 +275,15 @@ export default function Site(props: any) {
       {!me && login}
     </article>
   );
-  const news = (k: string) =>
-    list(k).length ? (
-      list(k)
-        .sort((a: any, b: any) =>
-          k === "schedule"
-            ? Date.parse(a.published) - Date.parse(b.published)
-            : 0,
-        )
-        .map((p: any) => (
-          <article key={p.id}>
-            <small>{date(p.published)} · Zagreb</small>
-            <h3>{p.title}</h3>
-            <p>{p.body}</p>
-          </article>
-        ))
-    ) : (
-      <p>
-        {k === "schedule"
-          ? "Još nema zakazanih videozapisa."
-          : "Još nema objavljenih novosti."}
-      </p>
-    );
+  const stories = (kind: string, home = false) => (
+    <Stories
+      items={list(kind)}
+      kind={kind}
+      home={home}
+      admin={me?.admin}
+      id={home ? undefined : query.id}
+    />
+  );
   const selected = videos.find((v: any) => v.yt === query.v);
   const featured = videos.filter((v: any) => v.featured);
   const latest = featured.length ? featured : videos;
@@ -315,6 +305,10 @@ export default function Site(props: any) {
   );
   function content() {
     switch (page) {
+      case "pretraga":
+        return <Discover {...props} />;
+      case "objave":
+        return stories("article");
       case "videozapisi":
         return selected ? (
           <>
@@ -336,7 +330,8 @@ export default function Site(props: any) {
           </>
         ) : (
           <>
-            <div className="row">
+            <div className="row filters">
+              <Search size={20} />
               <input
                 aria-label="Pretraži videozapise"
                 type="search"
@@ -378,50 +373,76 @@ export default function Site(props: any) {
       case "kategorije":
         return categories;
       case "novosti":
-        return news("news");
+        return stories("news");
       case "raspored":
-        return news("schedule");
+        return <Schedule items={list("schedule")} />;
       case "zajednica":
         return (
           <>
-            <h2>Forum</h2>
-            <details>
-              <summary>Pokreni temu</summary>
-              {compose("topic")}
-            </details>
-            {[
-              "Općenito",
-              ...new Set<string>(
-                [...cats, ...list("topic")]
-                  .map((p: any) => p.category || p.title)
-                  .filter((k: string) => k !== "Općenito"),
-              ),
-            ].map((k) => (
-              <details key={k}>
-                <summary>{k}</summary>
-                {list("topic")
-                  .filter((p: any) => p.category === k)
-                  .map(entry)}
-              </details>
-            ))}
-            <h2>Predloži igru za snimanje</h2>
-            {compose("suggest")}
-            {list("suggest").map(entry)}
-            <h2>Ankete</h2>
-            {list("poll").length ? (
-              list("poll").map(poll)
-            ) : (
-              <p>Trenutno nema anketa.</p>
-            )}
+            <div className="forum">
+              <section>
+                <h2>
+                  <MessageSquare />
+                  Forum
+                </h2>
+                <details>
+                  <summary>Pokreni temu</summary>
+                  {compose("topic")}
+                </details>
+                {[
+                  "Općenito",
+                  ...new Set<string>(
+                    [...cats, ...list("topic")]
+                      .map((p: any) => p.category || p.title)
+                      .filter((k: string) => k !== "Općenito"),
+                  ),
+                ].map((k) => (
+                  <details key={k} open={query.forum === k}>
+                    <summary>
+                      {k}
+                      <small>
+                        {
+                          list("topic").filter((p: any) => p.category === k)
+                            .length
+                        }{" "}
+                        tema
+                      </small>
+                    </summary>
+                    {!list("topic").some((p: any) => p.category === k) && (
+                      <p>Pokreni prvu temu u ovoj kategoriji.</p>
+                    )}
+                    {list("topic")
+                      .filter((p: any) => p.category === k)
+                      .map(entry)}
+                  </details>
+                ))}
+              </section>
+              <section>
+                <h2>
+                  <Gamepad2 />
+                  Predloži igru
+                </h2>
+                {compose("suggest")}
+                {list("suggest").map(entry)}
+              </section>
+              <section>
+                <h2>
+                  <ChartNoAxesColumn />
+                  Ankete
+                </h2>
+                {list("poll").length ? (
+                  list("poll").map(poll)
+                ) : (
+                  <Empty text="Trenutno nema anketa." />
+                )}
+              </section>
+            </div>
           </>
         );
       case "o-meni":
         return (
           <>
-            <p>
-              {config?.body ||
-                "Bok, ja sam NiksXP! Na kanalu @the.gamehr dijelim svoje gaming avanture na hrvatskom. Imaš igru koju želiš vidjeti na kanalu? Predloži je u zajednici."}
-            </p>
+            <p>{config?.body || copy["o-meni"]}</p>
             {socialLinks}
             {subscribe}
           </>
@@ -439,37 +460,19 @@ export default function Site(props: any) {
       case "privatnost":
         return (
           <>
+            <p>{copy["privatnost"]}</p>
             <p>
-              NiksXP koristi Supabase za prijavu, profil i objave, Vercel za
-              hosting te Resend za e-poštu. Ime i e-mail služe upravljanju
-              računom. Uz objave su javni korisničko ime i slika. Udaljene slike
-              prosljeđuju IP adresu svojem pružatelju.
-            </p>
-            <p>
-              Obavijesti šaljemo uz privolu koju možeš povući u profilu ili
-              putem poruke. Brisanjem računa uklanjaš profil i svoje objave. Za
-              pristup, ispravak ili brisanje podataka koristi{" "}
-              <a href="/kontakt">kontakt</a>. Imaš pravo pritužbe AZOP-u.
+              {copy.privola} <a href="/kontakt">kontakt</a>. Imaš pravo pritužbe
+              AZOP-u.
             </p>
           </>
         );
       case "uvjeti":
-        return (
-          <p>
-            Koristi vlastite podatke i objavljuj samo sadržaj za koji imaš
-            prava. Zabranjeni su spam, prijetnje i vrijeđanje. Administratori
-            mogu ukloniti objave i blokirati račune. Na YouTube sadržaj
-            primjenjuju se i uvjeti YouTubea.
-          </p>
-        );
+        return <p>{copy["uvjeti"]}</p>;
       case "kolacici":
         return (
           <>
-            <p>
-              Nužni kolačići održavaju prijavu. YouTube player učitava se
-              automatski u načinu poboljšane privatnosti. Neobavezni kolačići
-              omogućuju Google oglase. Odabir čuvamo na ovom uređaju.
-            </p>
+            <p>{copy["kolacici"]}</p>
             <button
               className="btn"
               onClick={() => {
@@ -508,7 +511,7 @@ export default function Site(props: any) {
             ))}
           </nav>
           <div className="tools">
-            <a aria-label="Pretraži" href="/videozapisi">
+            <a aria-label="Pretraži cijelu stranicu" href="/pretraga">
               <Search size={21} />
             </a>
             <a className="account" href={me ? "/profil" : "/prijava"}>
@@ -566,17 +569,23 @@ export default function Site(props: any) {
               {heading(Gamepad2, "Kategorije igara", "/kategorije")}
               {categories}
             </section>
-            <div className="grid md:grid-cols-2 gap-10">
+            {list("article").length > 0 && (
+              <section>
+                {heading(Newspaper, "Objave", "/objave")}
+                {stories("article", true)}
+              </section>
+            )}
+            <div className="updates">
               {list("news").length > 0 && (
                 <section>
                   {heading(Newspaper, "Gaming novosti", "/novosti")}
-                  {news("news")}
+                  {stories("news", true)}
                 </section>
               )}
               {list("schedule").length > 0 && (
                 <section>
                   {heading(CalendarDays, "Raspored", "/raspored")}
-                  {news("schedule")}
+                  <Schedule items={list("schedule")} />
                 </section>
               )}
             </div>
@@ -588,9 +597,32 @@ export default function Site(props: any) {
           </div>
         </main>
       ) : (
-        <main className="wrap inner">
-          <h1>{(pages as any)[page]}</h1>
-          {content()}
+        <main className={"wrap inner page-" + page}>
+          {page !== "admin" && (
+            <div className="mast">
+              <small>
+                <a href="/">Naslovnica</a> <ChevronRight size={14} />{" "}
+                {(pages as any)[page]}
+              </small>
+              <h1>{(pages as any)[page]}</h1>
+            </div>
+          )}
+          {[
+            "o-meni",
+            "kontakt",
+            "prijava",
+            "registracija",
+            "reset",
+            "obnova",
+            "privatnost",
+            "uvjeti",
+            "kolacici",
+            "odjava",
+          ].includes(page) ? (
+            <section className="surface">{content()}</section>
+          ) : (
+            content()
+          )}
         </main>
       )}
       <footer>

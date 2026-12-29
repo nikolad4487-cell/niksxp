@@ -1,5 +1,25 @@
 "use client";
 import { useState } from "react";
+import { cover, normalize, stamp, Empty } from "./discover";
+import {
+  LayoutDashboard,
+  FileText,
+  Play,
+  Newspaper,
+  Gamepad2,
+  CalendarDays,
+  ChartNoAxesColumn,
+  Settings,
+  Users,
+  Shield,
+  Mail,
+  Plus,
+  ChevronRight,
+  MessageSquare,
+  ArrowLeft,
+  Trash2,
+  Search,
+} from "lucide-react";
 import { prefs, kinds } from "./shared";
 export async function send(data: any) {
   const r = await fetch("/api", {
@@ -289,10 +309,54 @@ export function Account({ page, me, query }: any) {
     </div>
   );
 }
-function Editor({ kind, p = {} }: any) {
+function Editor({ kind, p = {}, cats = [] }: any) {
+  const story = kind === "article" || kind === "news";
+  const [image, setImage] = useState(p.extra?.image ?? 4);
+  const [src, setSrc] = useState(p.extra?.cover || "");
   const dt = p.published ? new Date(p.published) : null;
   return (
-    <Form op="save" data={{ kind, id: p.id }}>
+    <Form
+      className="editor"
+      op="save"
+      data={{ kind, id: p.id }}
+      to={"/admin?tab=" + kind}
+      label={p.id ? "Spremi promjene" : story ? "Objavi / zakaži" : "Spremi"}
+    >
+      {story && (
+        <div className="covers">
+          <img
+            alt="Pregled naslovnice"
+            src={cover({ extra: { image, cover: src } })}
+          />
+          <div className="row">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <button
+                type="button"
+                aria-label={"Slika " + (i + 1)}
+                key={i}
+                aria-pressed={!src && image === i}
+                onClick={() => {
+                  setImage(i);
+                  setSrc("");
+                }}
+              >
+                <img src={cover({ extra: { image: i } })} alt="" />
+              </button>
+            ))}
+          </div>
+          <input type="hidden" name="image" value={image} />
+          <label>
+            Ili dodaj poveznicu na sliku (HTTPS)
+            <input
+              type="url"
+              pattern="https://.*"
+              value={src}
+              name="cover"
+              onChange={(e) => setSrc(e.target.value)}
+            />
+          </label>
+        </div>
+      )}
       <Field
         name="title"
         label={kind === "settings" ? "Naziv stranice" : "Naslov"}
@@ -312,9 +376,9 @@ function Editor({ kind, p = {} }: any) {
       ) : (
         <Field
           name="body"
-          label="Opis / tekst"
+          label={story ? "Tekst objave" : "Opis / tekst"}
           type="area"
-          optional
+          optional={kind !== "article"}
           value={p.body}
         />
       )}
@@ -334,7 +398,11 @@ function Editor({ kind, p = {} }: any) {
           type="datetime-local"
           optional={kind !== "schedule"}
           name="published"
-          label="Datum i vrijeme (lokalno)"
+          label={
+            story
+              ? "Vrijeme objave (ostavi prazno za odmah)"
+              : "Datum i vrijeme (lokalno)"
+          }
           value={
             dt
               ? new Date(dt.getTime() - dt.getTimezoneOffset() * 60000)
@@ -346,9 +414,15 @@ function Editor({ kind, p = {} }: any) {
       )}
       {kind === "video" && (
         <>
+          <datalist id="cats">
+            {cats.map((c: any) => (
+              <option value={c.title} key={c.id} />
+            ))}
+          </datalist>
           <Field name="yt" label="YouTube ID" value={p.yt} />
           <Field
             name="category"
+            list="cats"
             label="Naziv kategorije"
             optional
             value={p.category}
@@ -366,84 +440,343 @@ function Editor({ kind, p = {} }: any) {
     </Form>
   );
 }
-export function Admin({ posts, users, actions, videos }: any) {
+const sections: Record<string, string> = {
+  overview: "Pregled",
+  ...kinds,
+  users: "Korisnici",
+  moderation: "Moderiranje",
+  mail: "E-pošta",
+};
+const icons: Record<string, any> = {
+  overview: LayoutDashboard,
+  article: FileText,
+  video: Play,
+  category: Gamepad2,
+  news: Newspaper,
+  schedule: CalendarDays,
+  poll: ChartNoAxesColumn,
+  settings: Settings,
+  users: Users,
+  moderation: Shield,
+  mail: Mail,
+};
+const community: Record<string, string> = {
+  topic: "Tema",
+  reply: "Odgovor",
+  report: "Prijava",
+  comment: "Komentar",
+  suggest: "Prijedlog",
+};
+export function Admin({ posts, users, actions, videos, query, me }: any) {
+  const tab = Object.hasOwn(sections, query.tab) ? query.tab : "overview";
+  const [term, search] = useState("");
+  const ordered = [...posts].sort(
+    (a, b) => Date.parse(b.published) - Date.parse(a.published),
+  );
+  const by = (kind: string) => ordered.filter((p) => p.kind === kind);
+  const editable = Object.hasOwn(kinds, tab);
+  const rows =
+    tab === "video"
+      ? videos
+      : tab === "users"
+        ? users
+        : tab === "moderation"
+          ? ordered.filter((p) => community[p.kind])
+          : by(tab);
+  const selected =
+    tab === "settings"
+      ? rows[0]
+      : rows.find((p: any) => (p.id || p.yt) === query.edit && query.edit);
+  const editing =
+    editable && (selected || query.new === "1" || tab === "settings");
+  const goto = (k: string) => "/admin?tab=" + k;
+  const matched = rows.filter((p: any) =>
+    normalize(
+      [p.username, p.title, p.author, p.body, community[p.kind]].join(" "),
+    ).includes(normalize(term)),
+  );
+  const metrics = [
+    ["Korisnici", users.length, Users, "users"],
+    ["Videozapisi", videos.length, Play, "video"],
+    ["Objave", by("article").length, FileText, "article"],
+    ["Komentari", by("comment").length, MessageSquare, "moderation"],
+  ];
+  const reports = by("report").length;
+  function item(p: any) {
+    const type = community[p.kind] ? "moderation" : p.kind || "video";
+    const Icon = icons[type];
+    return (
+      <a
+        className="record"
+        key={p.id || p.yt}
+        href={
+          goto(type) +
+          (type === "moderation" ? "#r" + p.id : "&edit=" + (p.id || p.yt))
+        }
+      >
+        {["article", "news"].includes(type) ? (
+          <img src={cover(p)} alt="" />
+        ) : type === "video" ? (
+          <img src={"https://i.ytimg.com/vi/" + p.yt + "/default.jpg"} alt="" />
+        ) : (
+          <Icon />
+        )}
+        <div>
+          <b>{p.title || p.body}</b>
+          <span>
+            {community[p.kind] || sections[type]} · {stamp(p.published)}
+          </span>
+        </div>
+        <small>
+          {Date.parse(p.published) > Date.now()
+            ? "Zakazano"
+            : p.id
+              ? "Objavljeno"
+              : "YouTube"}
+        </small>
+        <ChevronRight size={17} />
+      </a>
+    );
+  }
   return (
-    <div className="stack">
-      <p>
-        {users.length} korisnika · {videos.length} videa ·{" "}
-        {posts.filter((p: any) => p.kind === "comment").length} komentara ·{" "}
-        {actions.filter((a: any) => a.kind === "vote").length} glasova
-      </p>
-      {Object.entries(kinds).map(([kind, title]) => (
-        <details key={kind}>
-          <summary>{title}</summary>
-          {(kind !== "settings" ||
-            !posts.some((p: any) => p.kind === kind)) && (
-            <details>
-              <summary>Dodaj</summary>
-              <Editor kind={kind} />
-            </details>
+    <div className="studio">
+      <aside>
+        <div className="identity">
+          {me.avatar ? (
+            <img className="avatar" alt="" src={me.avatar} />
+          ) : (
+            <Shield />
           )}
-          {(kind === "video"
-            ? videos
-            : posts.filter((p: any) => p.kind === kind)
-          ).map((p: any) => (
-            <details key={p.id || p.yt}>
-              <summary>{p.title}</summary>
-              {kind !== "poll" && <Editor kind={kind} p={p} />}
-              {p.id && <Form op="remove" data={{ id: p.id }} label="Izbriši" />}
-            </details>
-          ))}
-        </details>
-      ))}
-      <details>
-        <summary>Korisnici</summary>
-        {users.map((u: any) => (
-          <div className="row" key={u.id}>
-            {u.username}
-            {!u.admin && (
+          <div>
+            <b>{me.username}</b>
+            <small>Administrator</small>
+          </div>
+        </div>
+        {Object.entries(sections).map(([k, label]) => {
+          const Icon = icons[k];
+          return (
+            <a
+              key={k}
+              href={goto(k)}
+              aria-current={tab === k ? "page" : undefined}
+            >
+              <Icon />
+              {label}
+              {k === "moderation" && reports > 0 && <em>{reports}</em>}
+            </a>
+          );
+        })}
+      </aside>
+      <section>
+        <div className="toolbar">
+          <div>
+            <small>NIKSXP / ADMINISTRACIJA</small>
+            <h1>
+              {editing && tab !== "settings"
+                ? (selected ? "Uredi" : "Dodaj") + " · "
+                : ""}
+              {sections[tab]}
+            </h1>
+          </div>
+          {editing && tab !== "settings" ? (
+            <a href={goto(tab)}>
+              <ArrowLeft size={16} /> Natrag
+            </a>
+          ) : (
+            (tab === "overview" || (editable && !editing)) && (
+              <a
+                className="btn"
+                href={goto(tab === "overview" ? "article" : tab) + "&new=1"}
+              >
+                <Plus size={18} />
+                {tab === "overview" || tab === "article"
+                  ? "Nova objava"
+                  : "Dodaj"}
+              </a>
+            )
+          )}
+        </div>
+        {tab === "overview" ? (
+          <>
+            <div className="metrics">
+              {metrics.map(([label, n, Icon, key]: any) => (
+                <a key={key} href={goto(key)}>
+                  <Icon />
+                  <strong>{n}</strong>
+                  {label}
+                </a>
+              ))}
+            </div>
+            <div className="overview">
+              <div className="panel">
+                <h2>Nedavni sadržaj</h2>
+                {ordered
+                  .filter(
+                    (p) => !["category", "settings", "report"].includes(p.kind),
+                  )
+                  .slice(0, 7)
+                  .map(item)}
+                {!ordered.some(
+                  (p) => !["category", "settings", "report"].includes(p.kind),
+                ) && (
+                  <Empty text="Ovdje će se prikazati nove objave i aktivnost zajednice." />
+                )}
+              </div>
+              <div className="stack">
+                <div className="panel">
+                  <h2>Brze radnje</h2>
+                  {["video", "news", "schedule", "poll"].map((k) => {
+                    const Icon = icons[k];
+                    return (
+                      <a className="quick" key={k} href={goto(k) + "&new=1"}>
+                        <Icon />
+                        {sections[k]}
+                        <Plus />
+                      </a>
+                    );
+                  })}
+                </div>
+                <div className="panel">
+                  <h2>Zajednica</h2>
+                  {[
+                    ["Prijave", reports],
+                    ["Teme", by("topic").length],
+                    [
+                      "Glasovi",
+                      actions.filter((a: any) => a.kind === "vote").length,
+                    ],
+                    [
+                      "Pretplatnici na promocije",
+                      users.filter((u: any) => u.promo && !u.blocked).length,
+                    ],
+                  ].map(([label, n]) => (
+                    <div className="quick" key={label}>
+                      {label}
+                      <b>{n}</b>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </>
+        ) : tab === "mail" ? (
+          <div className="panel">
+            <Form
+              op="campaign"
+              recipients={users}
+              label="Pošalji pretplatnicima"
+            >
+              <label>
+                Vrsta poruke
+                <select name="field">
+                  {["promo", "videos", "news", "upcoming"].map((k) => (
+                    <option key={k} value={k}>
+                      {prefs[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Field name="title" label="Predmet" />
+              <Field name="body" type="area" label="Poruka" />
+            </Form>
+          </div>
+        ) : editing ? (
+          <div className="panel">
+            {tab === "poll" && selected ? (
+              <>
+                <h3>{selected.title}</h3>
+                {selected.extra.options.map((o: string, i: number) => (
+                  <p key={i}>
+                    {o} ·{" "}
+                    {
+                      actions.filter(
+                        (a: any) => a.target === selected.id && a.choice === i,
+                      ).length
+                    }
+                  </p>
+                ))}
+              </>
+            ) : (
+              <Editor kind={tab} p={selected} cats={by("category")} />
+            )}
+            {selected?.id && (
               <Form
-                op="block"
-                data={{ id: u.id, blocked: !u.blocked }}
-                label={u.blocked ? "Odblokiraj" : "Blokiraj"}
+                className="danger"
+                op="remove"
+                to={goto(tab)}
+                data={{ id: selected.id }}
+                label={
+                  <>
+                    <Trash2 size={16} /> Izbriši
+                  </>
+                }
               />
             )}
           </div>
-        ))}
-      </details>
-      <details>
-        <summary>Moderiranje i prijave</summary>
-        {posts
-          .filter((p: any) => !Object.hasOwn(kinds, p.kind))
-          .map((p: any) => (
-            <article key={p.id}>
-              <b>
-                {p.kind} · {p.author} · {p.title}
-              </b>
-              <p>{p.body}</p>
-              {p.parent && (
-                <p>
-                  Na objavu: {posts.find((t: any) => t.id === p.parent)?.body}
-                </p>
-              )}
-              <Form op="remove" data={{ id: p.id }} label="Izbriši" />
-            </article>
-          ))}
-      </details>
-      <details>
-        <summary>Pošalji e-poštu</summary>
-        <Form op="campaign" recipients={users} label="Pošalji pretplatnicima">
-          <select name="field">
-            {["promo", "videos", "news", "upcoming"].map((k) => (
-              <option key={k} value={k}>
-                {prefs[k]}
-              </option>
-            ))}
-          </select>
-          <Field name="title" label="Predmet" />
-          <Field name="body" type="area" label="Poruka" />
-        </Form>
-      </details>
+        ) : (
+          <div className="panel">
+            <label className="filter">
+              <Search size={18} />
+              <input
+                type="search"
+                placeholder="Pretraži…"
+                value={term}
+                onChange={(e) => search(e.target.value)}
+              />
+              <small>{matched.length}</small>
+            </label>
+            {!matched.length && (
+              <Empty text={term ? "Nema rezultata." : "Još nema zapisa."} />
+            )}
+            {matched.map((p: any) =>
+              tab === "users" ? (
+                <div className="record" key={p.id}>
+                  <Users />
+                  <div>
+                    <b>{p.username}</b>
+                    <span>
+                      {p.admin
+                        ? "Administrator"
+                        : p.blocked
+                          ? "Blokiran"
+                          : "Član"}
+                    </span>
+                  </div>
+                  {!p.admin && (
+                    <Form
+                      op="block"
+                      data={{ id: p.id, blocked: !p.blocked }}
+                      label={p.blocked ? "Odblokiraj" : "Blokiraj"}
+                    />
+                  )}
+                </div>
+              ) : tab === "moderation" ? (
+                <article id={"r" + p.id} key={p.id}>
+                  <small>
+                    {community[p.kind]} · {p.author} · {stamp(p.published)}
+                  </small>
+                  <h3>{p.title}</h3>
+                  <p>{p.body}</p>
+                  {p.parent && (
+                    <p>
+                      Na objavu:{" "}
+                      {posts.find((t: any) => t.id === p.parent)?.body}
+                    </p>
+                  )}
+                  <Form
+                    className="danger"
+                    op="remove"
+                    data={{ id: p.id }}
+                    label="Izbriši"
+                  />
+                </article>
+              ) : (
+                item(p)
+              ),
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

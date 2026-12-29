@@ -39,7 +39,12 @@ const mock = http.createServer(async (req, res) => {
       if (req.method === "PATCH") Object.assign(user, body);
       return send(url.searchParams.has("id") ? user : [user]);
     case "/rest/v1/posts":
-      if (req.method === "POST") posts.push(body);
+      if (req.method === "POST")
+        posts.push({
+          id: crypto.randomUUID(),
+          published: new Date().toISOString(),
+          ...body,
+        });
       return send(posts);
     case "/rest/v1/actions":
       return send([]);
@@ -132,6 +137,35 @@ try {
       .status,
     400,
   );
+  const article = {
+    kind: "article",
+    title: "Čarobni svijet",
+    body: "Vodič kroz svijet",
+    image: 1,
+  };
+  assert.equal((await post("save", article)).status, 200);
+  assert.equal(posts.at(-1).extra.article, true);
+  assert.equal(posts.at(-1).kind, "news");
+  assert.equal((await post("save", { ...article, body: "" })).status, 400);
+  assert.equal(
+    (
+      await post("save", {
+        ...article,
+        title: "HiddenFuture",
+        published: "2099-01-01T00:00:00.000Z",
+      })
+    ).status,
+    200,
+  );
+  posts.push({
+    kind: "report",
+    title: "HiddenReport",
+    id: crypto.randomUUID(),
+    published: new Date().toISOString(),
+  });
+  const html = await (await fetch(origin + "/pretraga")).text();
+  assert.match(html, /Čarobni svijet/);
+  assert.doesNotMatch(html, /HiddenFuture|HiddenReport/);
   user.blocked = true;
   assert.equal((await post("save", news)).status, 401);
   console.log(

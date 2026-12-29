@@ -42,7 +42,9 @@ export default async function Page({ params, searchParams }: Props) {
         )
       : [],
     db ? all("actions") : [],
-    ["", "videozapisi", "profil", "admin"].includes(page) ? feed() : [],
+    ["", "videozapisi", "profil", "admin", "pretraga"].includes(page)
+      ? feed()
+      : [],
   ]);
   const live = posts.filter(
     (p: any) =>
@@ -54,7 +56,12 @@ export default async function Page({ params, searchParams }: Props) {
   );
   const visible = live.map((p: any) => {
     const u = users.find((u: any) => u.id === p.author);
-    return { ...p, author: u?.username, avatar: u?.avatar };
+    return {
+      ...p,
+      kind: p.kind === "news" && p.extra?.article ? "article" : p.kind,
+      author: u?.username,
+      avatar: u?.avatar,
+    };
   });
   const videos = [
     ...visible.filter((p: any) => p.kind === "video"),

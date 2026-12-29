@@ -250,6 +250,20 @@ export async function POST(req: Request) {
     else if (op === "save") {
       const kind = z.enum(Object.keys(kinds)).parse(d.kind);
       const extra: any = {};
+      // Compatible with the deployed posts.kind constraint.
+      if (kind === "article") {
+        extra.article = true;
+        str(12000).parse(d.body);
+      }
+      if (kind === "article" || kind === "news") {
+        extra.cover = url(d.cover);
+        extra.image = z.coerce
+          .number()
+          .int()
+          .min(0)
+          .max(4)
+          .parse(d.image ?? 4);
+      }
       if (kind === "settings")
         for (const k of ["logo", "instagram", "facebook", "tiktok"])
           extra[k] = url(d[k]);
@@ -262,7 +276,7 @@ export async function POST(req: Request) {
       if (kind === "category")
         extra.image = z.coerce.number().int().min(0).max(3).parse(d.image);
       const post = {
-        kind,
+        kind: kind === "article" ? "news" : kind,
         extra,
         title: str(180).parse(d.title),
         body: z
@@ -285,7 +299,7 @@ export async function POST(req: Request) {
             .from("posts")
             .update(post)
             .eq("id", uuid.parse(d.id))
-            .eq("kind", kind),
+            .eq("kind", post.kind),
         );
       else check(await db.from("posts").insert(post));
     } else if (op === "campaign") {
