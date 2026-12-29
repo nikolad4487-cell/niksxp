@@ -1,0 +1,118 @@
+import http from "node:http";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+// Isolated local fixtures, never use production keys or an external auth service here.
+const user = {
+  id: crypto.randomUUID(),
+  email: "test@example.invalid",
+  email_confirmed_at: new Date().toISOString(),
+  username: "tester",
+  admin: false,
+  blocked: false,
+};
+const posts = [];
+const mock = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  let raw = "";
+  for await (const part of req) raw += part;
+  const body = raw ? JSON.parse(raw) : {};
+  res.setHeader("content-type", "application/json");
+  const send = (value) => res.end(JSON.stringify(value));
+  switch (url.pathname) {
+    case "/auth/v1/token":
+      return send({
+        user,
+        access_token: "local-fixture",
+        refresh_token: "local-test",
+        token_type: "bearer",
+        expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+      });
+    case "/auth/v1/user":
+      return send(user);
+    case "/rest/v1/rpc/consume":
+      return send(1);
+    case "/rest/v1/profiles":
+      return send(url.searchParams.has("id") ? user : [user]);
+    case "/rest/v1/posts":
+      if (req.method === "POST") posts.push(body);
+      return send(posts);
+    case "/rest/v1/actions":
+      return send([]);
+    default:
+      res.statusCode = 404;
+      send({});
+  }
+});
+mock.listen(3701, "127.0.0.1");
+await once(mock, "listening");
+const origin = "http://127.0.0.1:3702";
+const app = spawn(
+  process.execPath,
+  ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3702"],
+  {
+    stdio: "inherit",
+    env: {
+      PATH: process.env.PATH,
+      SITE_URL: origin,
+      SUPABASE_URL: "http://127.0.0.1:3701",
+      SUPABASE_ANON_KEY: "test-only",
+      SUPABASE_SERVICE_ROLE_KEY: "test-only",
+      NEXT_TELEMETRY_DISABLED: "1",
+    },
+  },
+);
+try {
+  for (let i = 0; i < 60; i++) {
+    try {
+      await fetch(origin + "/robots.txt");
+      break;
+    } catch {
+      await delay(200);
+    }
+  }
+  const headers = { origin, "content-type": "application/json" };
+  const post = (op, data = {}) =>
+    fetch(origin + "/api", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ op, ...data }),
+    });
+  const news = { title: "Vijesti", kind: "news" };
+  assert.equal((await post("save", news)).status, 401);
+  const login = await post("login", {
+    email: user.email,
+    password: "test-password",
+  });
+  assert.equal(login.status, 200, await login.text());
+  headers.cookie = login.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  assert.match(headers.cookie, /sb-/);
+  assert.equal((await post("save", news)).status, 403);
+  assert.equal(
+    (await post("topic", { title: "Bok", body: "Poruka", category: "Akcija" }))
+      .status,
+    200,
+  );
+  assert.equal(posts[0].author, user.id);
+  user.admin = true;
+  assert.equal((await post("save", news)).status, 200);
+  assert.equal(posts[1].title, news.title);
+  assert.equal(
+    (await post("save", { kind: "video", title: "Test", yt: "invalid" }))
+      .status,
+    400,
+  );
+  user.blocked = true;
+  assert.equal((await post("save", news)).status, 401);
+  console.log(
+    "OK: session cookie, forum author, server role check, publishing, ID validation, blocked account",
+  );
+} finally {
+  app.kill();
+  mock.close();
+}
